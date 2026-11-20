@@ -21,7 +21,7 @@ function loadThriftSessionsTable(sessions) {
       "<tr>" +
         tdWrap(session.sessionId) +
         tdWrap(uiLink("session/" + session.livySessionId, session.livySessionId)) +
-        tdWrap(session.owner) +
+        tdWrap(session.owner == null ? null : escapeHtml(session.owner)) +
         tdWrap(session.createdAt) +
         "</tr>"
     );

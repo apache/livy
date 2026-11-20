@@ -35,12 +35,32 @@ function escapeHtml(string) {
   });
 }
 
+// Escapes a value for embedding in HTML, both in element content and inside a
+// double-quoted attribute. Kept distinct from escapeHtml because some pages
+// (all-sessions.js) shadow escapeHtml with a jQuery-based variant that does not
+// escape quote characters.
+function escapeHtmlAttr(value) {
+  return String(value).replace(/[&<>"'`=\/]/g, function fromEntityMap(s) {
+    return entityMap[s];
+  });
+}
+
 function uiLink(relativePath, inner) {
   return anchorLink(prependBasePath("/ui/") + relativePath, inner);
 }
 
+function isSafeAnchorUrl(link) {
+  var url = String(link).replace(/[\u0000-\u0020]/g, "");
+  var scheme = url.match(/^([a-zA-Z][a-zA-Z0-9+.\-]*):/);
+  return !scheme || scheme[1].toLowerCase() === "http" || scheme[1].toLowerCase() === "https";
+}
+
 function anchorLink(link, inner) {
-  return '<a href="' + link + '">' + inner + "</a>";
+  var innerHtml = inner == null ? "" : escapeHtmlAttr(inner);
+  if (link == null || !isSafeAnchorUrl(link)) {
+    return innerHtml;
+  }
+  return '<a href="' + escapeHtmlAttr(link) + '">' + innerHtml + "</a>";
 }
 
 function driverLogLink(session) {

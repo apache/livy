@@ -100,9 +100,9 @@ function appendSummary(session) {
     "<h3>Session " + session.id + "</h3>" +
     "<ul class='list-unstyled'>" +
       sumWrap("Application Id", appIdLink(session)) +
-      sumWrap("Name", session.name) +
-      sumWrap("Owner", session.owner) +
-      sumWrap("Proxy User", session.proxyUser) +
+      sumWrap("Name", session.name == null ? null : escapeHtml(session.name)) +
+      sumWrap("Owner", session.owner == null ? null : escapeHtml(session.owner)) +
+      sumWrap("Proxy User", session.proxyUser == null ? null : escapeHtml(session.proxyUser)) +
       sumWrap("Session Kind", session.kind) +
       sumWrap("State", session.state) +
       sumWrapWithClass("Logs", logLinks(session, "session"), "with-scroll-bar") +

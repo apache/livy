@@ -25,9 +25,9 @@ function loadSessionsTable(sessions) {
       "<tr>" +
         tdWrap(uiLink("session/" + session.id, session.id)) +
         tdWrap(appIdLink(session)) +
-        tdWrap(escapeHtml(session.name)) +
-        tdWrap(session.owner) +
-        tdWrap(session.proxyUser) +
+        tdWrap(session.name == null ? null : escapeHtml(session.name)) +
+        tdWrap(session.owner == null ? null : escapeHtml(session.owner)) +
+        tdWrap(session.proxyUser == null ? null : escapeHtml(session.proxyUser)) +
         tdWrap(session.kind) +
         tdWrap(session.state) +
         tdWrapWithClass(logLinks(session, "session"), "with-scroll-bar") +
@@ -42,9 +42,9 @@ function loadBatchesTable(sessions) {
       "<tr>" +
         tdWrap(session.id) +
         tdWrap(appIdLink(session)) +
-        tdWrap(escapeHtml(session.name)) +
-        tdWrap(session.owner) +
-        tdWrap(session.proxyUser) +
+        tdWrap(session.name == null ? null : escapeHtml(session.name)) +
+        tdWrap(session.owner == null ? null : escapeHtml(session.owner)) +
+        tdWrap(session.proxyUser == null ? null : escapeHtml(session.proxyUser)) +
         tdWrap(session.state) +
         tdWrapWithClass(logLinks(session, "batch"), "with-scroll-bar") +
         "</tr>"
