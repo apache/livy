@@ -79,10 +79,12 @@ class InteractiveSessionServlet(
   override protected[interactive] def clientSessionView(
       session: InteractiveSession,
       req: HttpServletRequest): Any = {
+    val hasViewAccess = accessManager.hasViewAccess(session.owner,
+      effectiveUser(req),
+      session.proxyUser.getOrElse(""))
+    val configViewEnabled = livyConf.getBoolean(LivyConf.SESSION_CONFIG_VIEW_ENABLED)
     val logs =
-      if (accessManager.hasViewAccess(session.owner,
-                                      effectiveUser(req),
-                                      session.proxyUser.getOrElse(""))) {
+      if (hasViewAccess) {
         Option(session.logLines())
           .map { lines =>
             val size = 10
@@ -96,23 +98,23 @@ class InteractiveSessionServlet(
         Nil
       }
 
-    val conf = if (session.conf != null) {
+    val conf = if (session.conf != null && (hasViewAccess || configViewEnabled)) {
       session.conf.asJava
     } else null
 
-    val archives = if (session.archives != null) {
+    val archives = if (session.archives != null && (hasViewAccess || configViewEnabled)) {
       session.archives.asJava
     } else null
 
-    val jars = if (session.jars != null) {
+    val jars = if (session.jars != null && (hasViewAccess || configViewEnabled)) {
       session.jars.asJava
     } else null
 
-    val pyFiles = if (session.pyFiles != null) {
+    val pyFiles = if (session.pyFiles != null && (hasViewAccess || configViewEnabled)) {
       session.pyFiles.asJava
     } else null
 
-    val files = if (session.files != null) {
+    val files = if (session.files != null && (hasViewAccess || configViewEnabled)) {
       session.files.asJava
     } else null
 

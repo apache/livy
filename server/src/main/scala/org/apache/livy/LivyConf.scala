@@ -379,6 +379,8 @@ object LivyConf {
   val SESSION_STATE_RETAIN_TIME = Entry("livy.server.session.state-retain.sec", "600s")
   // Max creating session in livyServer
   val SESSION_MAX_CREATION = Entry("livy.server.session.max-creation", 100)
+  // Make interactive session details viewable
+  val SESSION_CONFIG_VIEW_ENABLED = Entry("livy.server.session.config-view", false)
 
   // Enabled to check whether TTL Livy sessions should be stopped.
   val SESSION_TTL_CHECK = Entry("livy.server.session.ttl-check", false)
