@@ -120,6 +120,14 @@ object Session {
     }
   }
 
+  def sanitizeResourceName(name: String): String = {
+    require(name != null && name.nonEmpty, "Resource name must not be empty.")
+    val baseName = new Path(name).getName
+    require(baseName != "." && baseName != ".." && !baseName.contains("\u0000"),
+      s"Invalid resource name '$name'")
+    baseName
+  }
+
   def resolveURI(uri: URI, livyConf: LivyConf): URI = {
     val defaultFS = livyConf.hadoopConf.get("fs.defaultFS").stripSuffix("/")
     val resolved =
@@ -292,9 +300,8 @@ abstract class Session(
 
   protected def copyResourceToHDFS(dataStream: InputStream, name: String): URI = doAsOwner {
     val fs = FileSystem.newInstance(livyConf.hadoopConf)
-
     try {
-      val filePath = new Path(getStagingDir(fs), name)
+      val filePath = new Path(getStagingDir(fs), Session.sanitizeResourceName(name))
       debug(s"Uploading user file to $filePath")
 
       val outFile = fs.create(filePath, true)

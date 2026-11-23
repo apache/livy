@@ -38,6 +38,20 @@ class SessionSpec extends AnyFunSuite with LivyBaseUnitTestSuite {
     }
   }
 
+  test("sanitize resource names") {
+    intercept[IllegalArgumentException] {
+      Session.sanitizeResourceName(null)
+    }
+    intercept[IllegalArgumentException] {
+      Session.sanitizeResourceName("")
+    }
+
+    assert(Session.sanitizeResourceName("file1.txt") === "file1.txt")
+    assert(Session.sanitizeResourceName("..my file -name.tar.gz") === "..my file -name.tar.gz")
+    assert(Session.sanitizeResourceName("../../dir1/file1.txt") === "file1.txt")
+    assert(Session.sanitizeResourceName("/dir1/dir2/File name.txt") === "File name.txt")
+  }
+
   test("local fs whitelist") {
     val conf = new LivyConf(false)
     conf.set(LivyConf.LOCAL_FS_WHITELIST, "/allowed/,/also_allowed")
