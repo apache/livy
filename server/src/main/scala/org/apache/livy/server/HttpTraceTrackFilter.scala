@@ -22,6 +22,7 @@ import javax.servlet.http.{HttpServletRequest, HttpServletResponse}
 
 object HttpTraceTrackFilter {
   val DISALLOWED_METHODS: Set[String] = Set("TRACE", "TRACK")
+  val ALLOWED_METHODS: String = "GET, HEAD, POST, PUT, DELETE, OPTIONS"
 }
 
 /**
@@ -36,8 +37,9 @@ class HttpTraceTrackFilter extends Filter {
                         chain: FilterChain): Unit = {
     val method = request.asInstanceOf[HttpServletRequest].getMethod
     if (HttpTraceTrackFilter.DISALLOWED_METHODS.contains(method.toUpperCase)) {
-      response.asInstanceOf[HttpServletResponse]
-        .sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED)
+      val httpResponse = response.asInstanceOf[HttpServletResponse]
+      httpResponse.setHeader("Allow", HttpTraceTrackFilter.ALLOWED_METHODS)
+      httpResponse.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED)
     } else {
       chain.doFilter(request, response)
     }

@@ -20,7 +20,7 @@ package org.apache.livy.server
 import javax.servlet.FilterChain
 import javax.servlet.http.{HttpServletRequest, HttpServletResponse}
 
-import org.mockito.Mockito.{never, verify, when}
+import org.mockito.Mockito.{inOrder, never, verify, when}
 import org.scalatest.funspec.AnyFunSpec
 import org.scalatestplus.mockito.MockitoSugar.mock
 
@@ -45,9 +45,11 @@ class HttpTraceTrackFilterSpec extends AnyFunSpec with LivyBaseUnitTestSuite {
   describe("HttpTraceTrackFilter") {
 
     (HttpTraceTrackFilter.DISALLOWED_METHODS + "TrAcE").foreach { method =>
-      it(s"should reject $method with 405 Method Not Allowed") {
+      it(s"should reject $method with 405 Method Not Allowed and an Allow header") {
         val result = runFilter(method)
-        verify(result.response).sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED)
+        val order = inOrder(result.response)
+        order.verify(result.response).setHeader("Allow", HttpTraceTrackFilter.ALLOWED_METHODS)
+        order.verify(result.response).sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED)
         verify(result.chain, never()).doFilter(result.request, result.response)
       }
     }
@@ -57,6 +59,7 @@ class HttpTraceTrackFilterSpec extends AnyFunSpec with LivyBaseUnitTestSuite {
         val result = runFilter(method)
         verify(result.chain).doFilter(result.request, result.response)
         verify(result.response, never()).sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED)
+        verify(result.response, never()).setHeader("Allow", HttpTraceTrackFilter.ALLOWED_METHODS)
       }
     }
   }
