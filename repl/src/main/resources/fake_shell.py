@@ -202,22 +202,6 @@ class NormalNode(object):
     def __init__(self, code):
         self.code = compile(code, '<stdin>', 'exec', ast.PyCF_ONLY_AST, 1)
 
-        # Redefine os.system() in the shell to make sure the output
-        # is properly redirected
-        def os_system_override(x):
-            # Use Popen for compatibility with both Python 2 and 3
-            process = subprocess.Popen(x, shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-            stdout, stderr = process.communicate()
-            # Decode output based on Python version
-            output = stdout.decode('UTF-8')
-            # Print standard output
-            print(output, end='')
-            # Return exit code
-            return process.returncode
-
-        # Override os.system with the new function
-        os.system = os_system_override
-
     def execute(self):
         to_run_exec, to_run_single = self.code.body[:-1], self.code.body[-1:]
 
@@ -522,10 +506,27 @@ def clearOutputs():
     sys.stdout = UnicodeDecodingStringIO()
     sys.stderr = UnicodeDecodingStringIO()
 
+def os_system_override(command):
+    """
+    Replacement for os.system() that sends the command's output to sys.stdout
+    instead of fd 1, which carries the protocol replies. stdin is not inherited
+    because fd 0 carries the protocol requests.
+    """
+    process = subprocess.Popen(command, shell=True, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    stdout, _ = process.communicate()
+    print(stdout.decode('utf-8', errors='replace'), end='')
+    # Match os.system(), which returns the wait status rather than the exit code.
+    if process.returncode < 0:
+        return -process.returncode
+    return process.returncode << 8
+
 def main():
     sys_stdin = sys.stdin
     sys_stdout = sys.stdout
     sys_stderr = sys.stderr
+
+    os.system = os_system_override
 
     sys.stdin = io.StringIO()
     sys.stdout = UnicodeDecodingStringIO()

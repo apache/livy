@@ -247,6 +247,41 @@ abstract class PythonBaseInterpreterSpec extends BaseInterpreterSpec {
     ))
   }
 
+  it should "return the wait status from os system commands" in withInterpreter { interpreter =>
+    val response = interpreter.execute(
+      """import os
+        |status = os.system("exit 3")
+        |(status, os.WEXITSTATUS(status))
+             """.stripMargin)
+
+    response should equal(Interpreter.ExecuteSuccess(
+      TEXT_PLAIN -> "(768, 3)"
+    ))
+  }
+
+  it should "replace invalid UTF-8 in os system output" in withInterpreter { interpreter =>
+    val response = interpreter.execute(
+      """import os
+        |os.system("printf 'a\\377b\\n'")
+             """.stripMargin)
+
+    response should equal(Interpreter.ExecuteSuccess(
+      TEXT_PLAIN -> ("a" + 0xFFFD.toChar + "b\n0")
+    ))
+  }
+
+  it should "not pass the protocol stdin to os system commands" in withInterpreter {
+    interpreter =>
+      val response = interpreter.execute(
+        """import os
+          |os.system("read x; echo got:$x")
+             """.stripMargin)
+
+      response should equal(Interpreter.ExecuteSuccess(
+        TEXT_PLAIN -> "got:\n0"
+      ))
+  }
+
   it should "report an error if accessing an unknown variable" in withInterpreter { interpreter =>
     val response = interpreter.execute("x")
     response should equal(Interpreter.ExecuteError(
