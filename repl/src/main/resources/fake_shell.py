@@ -31,6 +31,7 @@ import threading
 import tempfile
 import shutil
 import pickle
+import subprocess
 
 if sys.version_info > (3,8):
     from ast import Module
@@ -505,10 +506,27 @@ def clearOutputs():
     sys.stdout = UnicodeDecodingStringIO()
     sys.stderr = UnicodeDecodingStringIO()
 
+def os_system_override(command):
+    """
+    Replacement for os.system() that sends the command's output to sys.stdout
+    instead of fd 1, which carries the protocol replies. stdin is not inherited
+    because fd 0 carries the protocol requests.
+    """
+    process = subprocess.Popen(command, shell=True, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    stdout, _ = process.communicate()
+    print(stdout.decode('utf-8', errors='replace'), end='')
+    # Match os.system(), which returns the wait status rather than the exit code.
+    if process.returncode < 0:
+        return -process.returncode
+    return process.returncode << 8
+
 def main():
     sys_stdin = sys.stdin
     sys_stdout = sys.stdout
     sys_stderr = sys.stderr
+
+    os.system = os_system_override
 
     sys.stdin = io.StringIO()
     sys.stdout = UnicodeDecodingStringIO()
