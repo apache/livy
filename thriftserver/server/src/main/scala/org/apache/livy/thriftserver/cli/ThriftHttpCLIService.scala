@@ -130,7 +130,7 @@ class ThriftHttpCLIService(
       // Context handler
       val context = new ServletContextHandler(ServletContextHandler.SESSIONS)
       context.setContextPath("/")
-      val traceTrackHolder = new FilterHolder(new HttpTraceTrackFilter())
+      val traceTrackHolder = new FilterHolder(new HttpTraceTrackFilter("POST"))
       context.addFilter(traceTrackHolder, "/*", EnumSet.allOf(classOf[DispatcherType]))
       if (livyConf.getBoolean(LivyConf.THRIFT_XSRF_FILTER_ENABLED)) {
         // Filtering does not work here currently, doing filter in ThriftHttpServlet

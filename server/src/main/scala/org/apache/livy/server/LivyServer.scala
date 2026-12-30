@@ -281,7 +281,7 @@ class LivyServer extends Logging {
     }
 
     info("Disabling HTTP TRACE/TRACK methods.")
-    val traceTrackHolder = new FilterHolder(new HttpTraceTrackFilter())
+    val traceTrackHolder = new FilterHolder(new HttpTraceTrackFilter("GET, POST, DELETE"))
     server.context.addFilter(traceTrackHolder, "/*", EnumSet.allOf(classOf[DispatcherType]))
 
     livyConf.get(AUTH_TYPE) match {
