@@ -26,8 +26,11 @@ object HttpTraceTrackFilter {
 
 /**
  * Rejects HTTP TRACE and TRACK requests with 405 Method Not Allowed.
+ *
+ * @param allowedMethods value of the Allow header sent with the 405 response, listing the
+ *                       methods the server supports, e.g. "GET, POST, DELETE".
  */
-class HttpTraceTrackFilter extends Filter {
+class HttpTraceTrackFilter(allowedMethods: String) extends Filter {
 
   override def init(filterConfig: FilterConfig): Unit = {}
 
@@ -36,8 +39,9 @@ class HttpTraceTrackFilter extends Filter {
                         chain: FilterChain): Unit = {
     val method = request.asInstanceOf[HttpServletRequest].getMethod
     if (HttpTraceTrackFilter.DISALLOWED_METHODS.contains(method.toUpperCase)) {
-      response.asInstanceOf[HttpServletResponse]
-        .sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED)
+      val httpResponse = response.asInstanceOf[HttpServletResponse]
+      httpResponse.setHeader("Allow", allowedMethods)
+      httpResponse.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED)
     } else {
       chain.doFilter(request, response)
     }

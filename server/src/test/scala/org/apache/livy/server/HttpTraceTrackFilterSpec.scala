@@ -20,7 +20,8 @@ package org.apache.livy.server
 import javax.servlet.FilterChain
 import javax.servlet.http.{HttpServletRequest, HttpServletResponse}
 
-import org.mockito.Mockito.{never, verify, when}
+import org.mockito.ArgumentMatchers.{anyString, eq => meq}
+import org.mockito.Mockito.{inOrder, never, verify, when}
 import org.scalatest.funspec.AnyFunSpec
 import org.scalatestplus.mockito.MockitoSugar.mock
 
@@ -33,30 +34,41 @@ class HttpTraceTrackFilterSpec extends AnyFunSpec with LivyBaseUnitTestSuite {
       response: HttpServletResponse,
       chain: FilterChain)
 
-  private def runFilter(method: String): FilterResult = {
+  private val allowedMethods = "GET, POST, DELETE"
+
+  private def runFilter(method: String, allowed: String = allowedMethods): FilterResult = {
     val request = mock[HttpServletRequest]
     val response = mock[HttpServletResponse]
     val chain = mock[FilterChain]
     when(request.getMethod).thenReturn(method)
-    new HttpTraceTrackFilter().doFilter(request, response, chain)
+    new HttpTraceTrackFilter(allowed).doFilter(request, response, chain)
     FilterResult(request, response, chain)
   }
 
   describe("HttpTraceTrackFilter") {
 
     (HttpTraceTrackFilter.DISALLOWED_METHODS + "TrAcE").foreach { method =>
-      it(s"should reject $method with 405 Method Not Allowed") {
+      it(s"should reject $method with 405 Method Not Allowed and an Allow header") {
         val result = runFilter(method)
-        verify(result.response).sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED)
+        val order = inOrder(result.response)
+        order.verify(result.response).setHeader("Allow", allowedMethods)
+        order.verify(result.response).sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED)
         verify(result.chain, never()).doFilter(result.request, result.response)
       }
     }
 
-    Seq("GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD").foreach { method =>
-      it(s"should allow $method requests") {
+    it("should send the configured Allow value") {
+      val result = runFilter("TRACE", "POST")
+      verify(result.response).setHeader("Allow", "POST")
+      verify(result.response).sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED)
+    }
+
+    Seq("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS").foreach { method =>
+      it(s"should pass $method requests through to the next filter") {
         val result = runFilter(method)
         verify(result.chain).doFilter(result.request, result.response)
         verify(result.response, never()).sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED)
+        verify(result.response, never()).setHeader(meq("Allow"), anyString())
       }
     }
   }
